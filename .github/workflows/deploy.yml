@@ -1,0 +1,41 @@
+name: Deploy to GitHub Pages
+
+on:
+  # main 브랜치에 push될 때마다 자동 배포
+  push:
+    branches: [main]
+  # Actions 탭에서 수동 실행도 가능
+  workflow_dispatch:
+
+# GITHUB_TOKEN이 GitHub Pages에 배포할 수 있도록 권한 부여
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# 동시 배포 1건만 허용 (진행 중인 배포는 중단하지 않고 큐잉)
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install, build, and upload your site
+        uses: withastro/action@v3
+        with:
+          node-version: 22 # Astro 7은 Node 22.12+ 필요
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
